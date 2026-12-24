@@ -128,7 +128,7 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                 <div className={styles.route}>
                     <span>VALLADOLID</span><b>→</b><span>{stats.destination?.city.toUpperCase() ?? 'UN PASEO LOCAL'}</span>
                 </div>
-                {stats.destination && <p className={styles.note}>Alcanzaríamos {stats.destination.city} (≈ {stats.destination.km} km por carretera){stats.km >= stats.destination.km * 2 ? ' y podríamos hacer el trayecto de vuelta.' : '.'}</p>}
+                {stats.destination && <p className={styles.note}>Alcanzaríamos {stats.destination.city} (≈ {number(stats.destination.km)} km por carretera){stats.km >= stats.destination.km * 2 ? ' y podríamos hacer el trayecto de vuelta.' : ` y nos sobrarían ≈ ${number(stats.km - stats.destination.km)} km.`}</p>}
                 {!stats.destination && <p className={styles.note}>{stats.km > 0 ? 'No llegaríamos a Tordesillas (≈31 km).' : 'Sin litros registrados en el periodo.'}</p>}
                 <p className={styles.note}>Cálculo hipotético con {number(KM_PER_LITER, 1)} km/L. No es una ruta real.</p>
             </div>;
@@ -202,9 +202,9 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
                     </button>)}
                 </div>
                 <div className={styles.toolbar}>
-                    <span className={styles.wordmark}>birrapp<span> ✳ </span>{WRAPPED_YEAR}</span>
+                    <span className={styles.wordmark}>birrapp<span> ✳︎ </span>{WRAPPED_YEAR}</span>
                     <div className={styles.controls}>
-                        <button disabled={!stats || index === STORY_NAMES.length - 1} aria-label={paused ? 'Reproducir' : 'Pausar'} onClick={() => setPaused(v => !v)}>{paused ? '▶' : 'Ⅱ'}</button>
+                        <button disabled={!stats || index === STORY_NAMES.length - 1} aria-label={paused ? 'Reproducir' : 'Pausar'} onClick={() => setPaused(v => !v)}>{paused ? '▶︎' : 'Ⅱ'}</button>
                         <button ref={closeRef} aria-label="Cerrar Wrapped" onClick={onClose}>×</button>
                     </div>
                 </div>

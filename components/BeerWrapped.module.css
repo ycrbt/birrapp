@@ -68,7 +68,7 @@
 .foam:before { left: 8px; }.foam:after { right: 8px; top: -9px; }
 .hero .glass { animation: tilt 2.6s ease-in-out infinite; }
 @keyframes tilt { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(7deg) translateY(-5px); } }
-.fizz { font-size: 155px; line-height: .65; color: var(--ink); opacity: .12; position: absolute; right: -40px; bottom: -40px; z-index: -1; }
+.fizz { font-size: 155px; line-height: .65; color: var(--ink); opacity: .12; position: absolute; right: 0; bottom: -30px; z-index: -1; }
 .orbit { display: grid; place-items: center; width: 100%; max-height: min(18vh, 150px); background: repeating-radial-gradient(ellipse at center, var(--panel) 0 4px, transparent 6px 18px); overflow: hidden; }
 .orbit .glass { transform: rotate(12deg) scale(.86); }
 .calendarArt { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; transform: rotate(-2deg); }

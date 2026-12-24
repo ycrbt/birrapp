@@ -50,4 +50,5 @@ test('distance uses exactly 5.5 km per liter and picks reachable reference', () 
     assert.equal(s.bathtubs, 1);
     assert.equal(s.km, 825);
     assert.equal(s.destination.city, 'Barcelona');
+    assert.equal(getWrappedStats([row('2026-05-01', 600, 1800)], 2026).destination.city, 'Copenhague');
 });

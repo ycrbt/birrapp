@@ -10,8 +10,8 @@ export const BATHTUB_LITERS = 150;
 export const MONTHS = ['Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 // Illustrative road distances from Valladolid, rounded to the nearest km.
-// Sources: tordesillas.net/como-llegar/, Rome2Rio (Madrid, Vigo, Lisboa, Barcelona),
-// distanciasentreciudades.com/es/distancia-valladolid-a-paris.
+// Sources: tordesillas.net/como-llegar/; Rome2Rio (Madrid, Vigo, Lisboa, Barcelona, Bruselas);
+// distanciasentreciudades.com (París, Ámsterdam, Roma, Berlín); calcularruta.com (Copenhague, Estambul).
 export const ROAD_DESTINATIONS = [
     { city: 'Tordesillas', km: 31 },
     { city: 'Madrid', km: 190 },
@@ -19,6 +19,12 @@ export const ROAD_DESTINATIONS = [
     { city: 'Lisboa', km: 586 },
     { city: 'Barcelona', km: 657 },
     { city: 'París', km: 1153 },
+    { city: 'Bruselas', km: 1426 },
+    { city: 'Ámsterdam', km: 1656 },
+    { city: 'Roma', km: 1928 },
+    { city: 'Berlín', km: 2202 },
+    { city: 'Copenhague', km: 2381 },
+    { city: 'Estambul', km: 3509 },
 ];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
