@@ -1,15 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import BeerCounter from './BeerCounter';
 import BeerLeaderboard from './BeerLeaderboard';
 import CalendarPage from './CalendarPage';
+import BeerWrapped from './BeerWrapped';
 import { BeerProvider } from '@/lib/context/BeerContext';
 
 type ActivePage = 'counter' | 'leaderboard' | 'calendar';
 
 export default function AuthenticatedHome() {
     const [activePage, setActivePage] = useState<ActivePage>('counter');
+    const [showWrapped, setShowWrapped] = useState(false);
+    const wrappedTrigger = useRef<HTMLButtonElement>(null);
+    const closeWrapped = useCallback(() => {
+        setShowWrapped(false);
+        requestAnimationFrame(() => wrappedTrigger.current?.focus());
+    }, []);
 
     const renderActivePage = () => {
         switch (activePage) {
@@ -27,6 +34,18 @@ export default function AuthenticatedHome() {
     return (
         <BeerProvider>
             <div className="h-full flex flex-col overflow-hidden">
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden" inert={showWrapped}>
+                {activePage === 'counter' && <div className="shrink-0 bg-zinc-900 px-4 pt-3 pb-2">
+                    <button
+                        ref={wrappedTrigger}
+                        onClick={() => setShowWrapped(true)}
+                        className="w-full flex items-center justify-between gap-3 bg-[#ffce37] text-[#231130] px-4 py-3 rounded-xl font-black tracking-tight shadow-[3px_3px_0_#ec4899] active:translate-y-px"
+                        aria-label="Abrir Birrapp Wrapped 2026"
+                    >
+                        <span>✳ BIRRAPP WRAPPED 2026</span>
+                        <span>Ver historias →</span>
+                    </button>
+                </div>}
                 <div className="flex-1 overflow-hidden">
                     {renderActivePage()}
                 </div>
@@ -69,6 +88,8 @@ export default function AuthenticatedHome() {
                         </button>
                     </div>
                 </nav>
+                </div>
+                {showWrapped && <BeerWrapped onClose={closeWrapped} />}
             </div>
         </BeerProvider>
     );
