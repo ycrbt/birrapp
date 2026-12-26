@@ -40,9 +40,9 @@ export default function AuthenticatedHome() {
                         ref={wrappedTrigger}
                         onClick={() => setShowWrapped(true)}
                         className="w-full flex items-center justify-between gap-3 bg-[#ffce37] text-[#231130] px-4 py-3 rounded-xl font-black tracking-tight shadow-[3px_3px_0_#ec4899] active:translate-y-px"
-                        aria-label="Abrir Birrapp Wrapped 2026"
+                        aria-label="Abrir BIWRAPPED 2026"
                     >
-                        <span>✳ BIRRAPP WRAPPED 2026</span>
+                        <span>✳ BIWRAPPED 2026</span>
                         <span>Ver historias →</span>
                     </button>
                 </div>}

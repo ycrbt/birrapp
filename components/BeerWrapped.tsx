@@ -45,7 +45,7 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
         case 0:
             return <div className={styles.hero}>
                 <span className={styles.eyebrow}>BIRRAPP PRESENTA</span>
-                <div className={styles.coverTitle}>BIRRA<br /><em>WRAPPED</em></div>
+                <div className={styles.coverTitle}>BI<em>WRAPPED</em></div>
                 <div className={styles.coverYear}>{stats.year}</div>
                 <BeerGlass />
                 <p>Un año. Toda la pandilla.<br />Las cifras que dejó el calendario.</p>
@@ -134,7 +134,7 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
             </div>;
         default:
             return <div className={styles.storyContent}>
-                <span className={styles.eyebrow}>BIRRAPP · {stats.year}</span>
+                <span className={styles.eyebrow}>BIWRAPPED · {stats.year}</span>
                 <h2>Nuestro año,<br />en números.</h2>
                 <div className={styles.summary}>
                     <div><strong>{number(stats.annualCount)}</strong><span>cervezas registradas en el año</span></div>
@@ -192,7 +192,7 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
         return () => window.removeEventListener('keydown', onKey);
     }, [index, stats, go, onClose]);
 
-    return <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Birrapp Wrapped 2026">
+    return <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="BIWRAPPED 2026">
         <div className={`${styles.frame} ${styles['theme' + index]}`}>
             <header className={styles.header}>
                 <div className={styles.progress} aria-label="Historias">
@@ -202,16 +202,16 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
                     </button>)}
                 </div>
                 <div className={styles.toolbar}>
-                    <span className={styles.wordmark}>birrapp<span> ✳︎ </span>{WRAPPED_YEAR}</span>
+                    <span className={styles.wordmark}>BIWRAPPED<span> ✳︎ </span>{WRAPPED_YEAR}</span>
                     <div className={styles.controls}>
                         <button disabled={!stats || index === STORY_NAMES.length - 1} aria-label={paused ? 'Reproducir' : 'Pausar'} onClick={() => setPaused(v => !v)}>{paused ? '▶︎' : 'Ⅱ'}</button>
-                        <button ref={closeRef} aria-label="Cerrar Wrapped" onClick={onClose}>×</button>
+                        <button ref={closeRef} aria-label="Cerrar BIWRAPPED" onClick={onClose}>×</button>
                     </div>
                 </div>
             </header>
             {!stats ? <div className={styles.loading}>
                 <BeerGlass />
-                <h2>{error ? 'No pudimos cargar el Wrapped' : 'Preparando vuestro año…'}</h2>
+                <h2>{error ? 'No pudimos cargar el BIWRAPPED' : 'Preparando vuestro año…'}</h2>
                 {error && <button className={styles.action} onClick={() => { setError(false); setAttempt(v => v + 1); }}>Reintentar</button>}
             </div> : <>
                 <main key={index} className={styles.stage} aria-label={STORY_NAMES[index]}
@@ -236,7 +236,7 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
                     <button aria-label="Historia anterior" disabled={index === 0} onClick={() => go(index - 1)}>‹</button>
                     {index === STORY_NAMES.length - 1 ? <button className={styles.action} onClick={() => go(0)}>Ver de nuevo</button>
                         : <span>{index + 1} / {STORY_NAMES.length}</span>}
-                    <button aria-label={index === STORY_NAMES.length - 1 ? 'Cerrar Wrapped' : 'Historia siguiente'}
+                    <button aria-label={index === STORY_NAMES.length - 1 ? 'Cerrar BIWRAPPED' : 'Historia siguiente'}
                         onClick={() => index === STORY_NAMES.length - 1 ? onClose() : go(index + 1)}>{index === STORY_NAMES.length - 1 ? '✓' : '›'}</button>
                 </footer>
             </>}
