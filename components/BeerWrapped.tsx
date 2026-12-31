@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchIndividualWrapped, fetchWrapped } from '@/lib/persistence/wrapped';
-import { BATHTUB_LITERS, KM_PER_LITER, WRAPPED_YEAR, type WrappedStats } from '@/lib/wrapped/stats';
+import { BATHTUB_LITERS, BEER_KCAL_PER_100_ML, BIG_MAC_KCAL, KM_PER_LITER, WRAPPED_YEAR, type WrappedStats } from '@/lib/wrapped/stats';
 import styles from './BeerWrapped.module.css';
 
-const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha bebiendo', 'Racha sin beber', 'Mes a mes', 'Volumen', 'Viaje', 'Resumen'];
-const DURATIONS = [7000, 9000, 9000, 9000, 9000, 13000, 10000, 10000, 0];
-const THEMES = [0, 1, 2, 3, 8, 4, 5, 6, 7];
+const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha bebiendo', 'Racha sin beber', 'Mes a mes', 'Volumen', 'Calorías y Big Macs', 'Viaje', 'Resumen'];
+const DURATIONS = [7000, 9000, 9000, 9000, 9000, 13000, 10000, 11000, 10000, 0];
+const THEMES = [0, 1, 2, 3, 8, 4, 5, 9, 6, 7];
 export type WrappedMode = 'group' | 'individual';
 const number = (value: number, decimals = 0) => new Intl.NumberFormat('es-ES', {
     maximumFractionDigits: decimals,
@@ -76,8 +76,9 @@ function Story({ index, stats, mode, name }: { index: number; stats: WrappedStat
                     <div className={styles.stat}><AnimatedNumber value={stats.peak.liters} decimals={2} /><small>L</small></div>
                     <h2>en un solo día.</h2>
                     <p className={styles.pill}>{number(stats.peak.count)} registros{individual ? ' tuyos' : ' entre todos'}</p>
-                </> : <h2>No hay registros este año.</h2>}
+                </> : <h2>No hay registros de febrero a diciembre.</h2>}
                 <div className={styles.orbit} aria-hidden="true"><BeerGlass /></div>
+                <p className={styles.note}>Solo febrero–diciembre. Enero no entra en este récord.</p>
             </div>;
         case 3:
             return <div className={styles.storyContent}>
@@ -136,6 +137,26 @@ function Story({ index, stats, mode, name }: { index: number; stats: WrappedStat
             </div>;
         case 7:
             return <div className={styles.storyContent}>
+                <span className={styles.eyebrow}>LA CERVEZA EN CALORÍAS</span>
+                <div className={styles.stat}><AnimatedNumber value={stats.calories} /><small>kcal</small></div>
+                <p className={styles.headline}>Energía estimada en la cerveza {individual ? 'que registraste' : 'que registramos'}.</p>
+                <div className={styles.burgerComparison}>
+                    <div className={styles.burger} aria-hidden="true">
+                        <div className={styles.bunTop}><i /><i /><i /><i /><i /></div>
+                        <div className={styles.lettuce} />
+                        <div className={styles.patty} />
+                        <div className={styles.bunMiddle} />
+                        <div className={styles.lettuce} />
+                        <div className={styles.cheese} />
+                        <div className={styles.patty} />
+                        <div className={styles.bunBottom} />
+                    </div>
+                    <div><div className={styles.burgerNumber}>≈ <AnimatedNumber value={stats.bigMacs} decimals={1} /></div><h2>Big Macs</h2></div>
+                </div>
+                <p className={styles.note}>Equivalencia energética aproximada: {BEER_KCAL_PER_100_ML} kcal/100 ml de cerveza (referencia Mahou Cinco Estrellas) y {BIG_MAC_KCAL} kcal por Big Mac. Incluye enero; no es una equivalencia nutricional.</p>
+            </div>;
+        case 8:
+            return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>EL VIAJE IMPOSIBLE</span>
                 <div className={styles.stat}><AnimatedNumber value={stats.km} decimals={1} /><small>km</small></div>
                 <h2>si esos litros fueran gasolina.</h2>
@@ -160,6 +181,7 @@ function Story({ index, stats, mode, name }: { index: number; stats: WrappedStat
                     <div><strong>{stats.streak.days}</strong><span>racha con cerveza (días)</span></div>
                     <div><strong>{stats.dryStreak.days}</strong><span>racha sin cerveza (días)</span></div>
                     <div><strong>{number(stats.km, 1)} km</strong><span>viaje hipotético</span></div>
+                    <div><strong>{number(stats.calories)} kcal</strong><span>≈ {number(stats.bigMacs, 1)} Big Macs</span></div>
                 </div>
                 <p className={styles.note}>{individual ? 'Gracias por registrar tu año en Birrapp.' : 'Gracias por compartir otro año en Birrapp.'}</p>
             </div>;
@@ -262,4 +284,5 @@ export default function BeerWrapped({ onClose, mode, name }: { onClose: () => vo
         </div>
     </div>;
 }
+
 

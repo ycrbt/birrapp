@@ -20,6 +20,7 @@
 .theme6 { --accent: #252266; --ink: #d6ff54; --panel: #ffbce9; --soft: rgba(255,255,255,.2); }
 .theme7 { --accent: #17171a; --ink: #ffdc65; --panel: #2d2b37; --soft: rgba(255,255,255,.2); }
 .theme8 { --accent: #a7f3e0; --ink: #125447; --panel: #e6fff7; }
+.theme9 { --accent: #ffcc69; --ink: #321530; --panel: #fff3cc; --soft: rgba(50,21,48,.15); }
 .header, .footer { position: relative; z-index: 2; flex-shrink: 0; }
 .progress { display: flex; gap: 4px; padding: 3px 0 0; }
 .progress button { flex: 1; background: var(--soft); height: 12px; position: relative; border-radius: 2px; overflow: hidden; border: 0; cursor: pointer; }
@@ -90,6 +91,33 @@
 .bathLegs { display: flex; justify-content: space-between; padding: 0 30px; }
 .bathLegs i { width: 12px; height: 16px; background: var(--ink); border-radius: 0 0 5px 5px; }
 .bathScene > span { font-size: 21px; font-weight: 950; }
+.burgerComparison {
+    display: flex; align-items: center; gap: clamp(12px, 4vw, 22px);
+    background: var(--panel); padding: clamp(10px, 3vw, 18px); border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink); border-radius: 12px; transform: rotate(-2deg);
+}
+.burgerComparison > div:last-child { min-width: 0; flex: 1; }
+.burgerNumber {
+    font-size: clamp(31px, 9vw, 60px); line-height: .96; font-weight: 1000;
+    letter-spacing: -.075em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.burgerComparison h2 { font-size: clamp(22px, 5.5vw, 35px); margin-top: 4px; }
+.burger { flex-shrink: 0; width: clamp(74px, 25vw, 132px); position: relative; display: flex; flex-direction: column; align-items: center; transform: rotate(-6deg); }
+.burger > div { box-sizing: border-box; width: 100%; }
+.bunTop { height: clamp(28px, 6.5vh, 52px); background: #eaa649; border: 3px solid #3c211c; border-radius: 57% 57% 13% 13% / 95% 95% 15% 15%; position: relative; box-shadow: inset 0 7px #fbc86d; }
+.bunTop i { position: absolute; width: 9px; height: 3px; border-radius: 50%; background: #fff2ca; transform: rotate(-24deg); top: 42%; left: 18%; }
+.bunTop i:nth-child(2) { top: 22%; left: 42%; transform: rotate(30deg); }
+.bunTop i:nth-child(3) { top: 50%; left: 59%; }
+.bunTop i:nth-child(4) { top: 65%; left: 32%; transform: rotate(17deg); }
+.bunTop i:nth-child(5) { top: 39%; left: 77%; transform: rotate(-50deg); }
+.lettuce { height: 10px; margin-top: -1px; border: 2px solid #3c211c; background: #8bc34a; border-radius: 4px 11px 5px 11px; }
+.patty { height: clamp(12px, 2.5vh, 21px); margin-top: -2px; background: #844326; border: 3px solid #3c211c; border-radius: 10px; box-shadow: inset 0 3px #99512e; }
+.bunMiddle { height: clamp(12px, 2.5vh, 19px); margin-top: -1px; border: 3px solid #3c211c; background: #f0b858; border-radius: 7px; }
+.cheese { height: 8px; margin: -1px 0; background: #ffc43f; border: 2px solid #3c211c; border-radius: 3px; z-index: 1; }
+.bunBottom { height: clamp(19px, 3.5vh, 28px); margin-top: -1px; background: #eaa649; border: 3px solid #3c211c; border-radius: 4px 4px 22px 22px; box-shadow: inset 0 -6px #ce8738; }
+.burger > div { animation: stamp .45s cubic-bezier(.15,.86,.27,1) both; }
+.burger > div:nth-child(n+2) { animation-delay: .15s; }
+.burger > div:nth-child(n+5) { animation-delay: .3s; }
 .roadArt { position: relative; overflow: hidden; height: clamp(70px, 16vh, 135px); width: 100%; background: #19192b; border: 3px solid var(--ink); border-radius: 18px; transform: rotate(-3deg); }
 .roadDots { position: absolute; height: 4px; top: 65%; width: 200%; background: repeating-linear-gradient(90deg, #f8eaaf 0 28px, transparent 28px 48px); animation: road 2s linear infinite; }
 @keyframes road { to { transform: translateX(-96px); } }
@@ -133,9 +161,11 @@
     .frame { max-width: 650px; }
     .stage { overflow-y: auto; align-items: start; touch-action: pan-y; }
     .hero .glass, .orbit, .bathScene, .roadArt { display: none; }
+    .burger { width: 66px; }
     .coverTitle, .stat { font-size: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .overlay *, .overlay *::before, .overlay *::after { animation: none !important; transition: none !important; }
 }
+
 

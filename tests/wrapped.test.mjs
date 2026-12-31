@@ -7,7 +7,7 @@ import {
 const row = (date, liters, count = 1) => ({ date, liters, count });
 const completeYear = '2027-01-01';
 
-test('January contributes to all statistics except either streak', () => {
+test('January contributes to all statistics except either streak and the peak', () => {
     const s = getWrappedStats([
         row('2026-01-30', 90, 50), row('2026-01-31', 90, 40),
         row('2026-02-01', 1, 3), row('2026-02-02', 2, 4),
@@ -18,7 +18,7 @@ test('January contributes to all statistics except either streak', () => {
     assert.equal(s.count, 99);
     assert.equal(s.annualCount, 99);
     assert.equal(s.liters, 184);
-    assert.equal(s.peak.date, '2026-01-30');
+    assert.equal(s.peak.date, '2026-02-02');
     assert.deepEqual(s.streak, { days: 2, start: '2026-02-01', end: '2026-02-02' });
     assert.deepEqual(s.dryStreak, { days: 3, start: '2026-02-05', end: '2026-02-07' });
     assert.equal(s.months.length, 12);
@@ -28,6 +28,8 @@ test('January contributes to all statistics except either streak', () => {
     assert.equal(s.km, 1012);
     assert.equal(s.destination.city, 'Barcelona');
     assert.equal(s.bathtubs, 184 / 150);
+    assert.equal(s.calories, 90160);
+    assert.equal(s.bigMacs, 90160 / 544);
 });
 
 test('streak spans February to March, duplicates aggregate, ties select earliest', () => {
@@ -47,11 +49,13 @@ test('January-only records still contribute to the annual stats and leave Februa
     const s = getWrappedStats([row('2026-01-01', 100, 5)], 2026, completeYear);
     assert.equal(s.annualCount, 5);
     assert.equal(s.februaryToDecemberCount, 0);
-    assert.equal(s.peak.date, '2026-01-01');
+    assert.equal(s.peak, null);
     assert.equal(s.streak.days, 0);
     assert.deepEqual(s.dryStreak, { days: 334, start: '2026-02-01', end: '2026-12-31' });
     assert.equal(s.km, 550);
     assert.equal(s.bathtubs, 100 / 150);
+    assert.equal(s.calories, 49000);
+    assert.equal(s.bigMacs, 49000 / 544);
 });
 
 test('no recorded days, before February, and an unfinished day do not invent streaks', () => {
@@ -98,4 +102,15 @@ test('individual version unlocks exactly at 22:00 Madrid time on December 31', (
     assert.equal(isIndividualWrappedUnlocked(Date.parse('2026-12-31T21:00:00Z')), true);
     assert.equal(isIndividualWrappedUnlocked(Date.parse('2027-01-01T00:00:00Z')), true);
     assert.equal(madridDate(new Date('2026-12-31T23:00:00Z')), '2027-01-01');
+});
+
+
+test('calories and Big Macs use total volume including January, not the number of entries', () => {
+    const s = getWrappedStats([row('2026-01-01', 0.33, 1), row('2026-05-01', 0.5, 2)], 2026, completeYear);
+    assert.equal(s.calories, 406.7);
+    assert.equal(s.bigMacs, 406.7 / 544);
+    assert.equal(s.peak.date, '2026-05-01');
+    const empty = getWrappedStats([], 2026, completeYear);
+    assert.equal(empty.calories, 0);
+    assert.equal(empty.bigMacs, 0);
 });

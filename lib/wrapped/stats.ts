@@ -10,6 +10,13 @@ export const INDIVIDUAL_WRAPPED_UNLOCK_AT = Date.parse('2026-12-31T22:00:00+01:0
 export const isIndividualWrappedUnlocked = (now = Date.now()) => now >= INDIVIDUAL_WRAPPED_UNLOCK_AT;
 export const KM_PER_LITER = 5.5;
 export const BATHTUB_LITERS = 150;
+// Illustrative energy values, not measurements of the beers actually recorded.
+// Mahou Cinco Estrellas nutrition (49 kcal/100 ml):
+// https://www.mahou.es/cervezas/cinco-estrellas/mahou-cinco-estrellas/
+// Spanish Big Mac nutrition reference (544 kcal/unit, October 2026):
+// https://www.renzy.app/es/calorias-mcdonalds
+export const BEER_KCAL_PER_100_ML = 49;
+export const BIG_MAC_KCAL = 544;
 export const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 // Illustrative road distances from Valladolid, rounded to the nearest km.
@@ -72,10 +79,10 @@ export function getWrappedStats(rows: DailyBeer[], year: number, asOf = madridDa
             count: entries.reduce((sum, day) => sum + day.count, 0),
         };
     });
-    const peak = days.reduce<DailyBeer | null>((best, day) =>
+    const peak = days.filter(day => day.date.slice(5, 7) !== '01').reduce<DailyBeer | null>((best, day) =>
         !best || day.liters > best.liters ? day : best, null);
 
-    // Rachas only: ignore January, use Madrid calendar days, and keep the
+    // For streaks, ignore January, use Madrid calendar days, and keep the
     // earliest range when two streaks have the same length.
     const emptyStreak = () => ({ days: 0, start: '', end: '' });
     let streak = emptyStreak();
@@ -105,12 +112,15 @@ export function getWrappedStats(rows: DailyBeer[], year: number, asOf = madridDa
     }
 
     const km = round(liters * KM_PER_LITER);
+    const calories = round(liters * 10 * BEER_KCAL_PER_100_ML);
+    const bigMacs = calories / BIG_MAC_KCAL;
     const destination = [...ROAD_DESTINATIONS].reverse().find(place => place.km <= km) ?? null;
 
     return {
         year, januaryCount, count, annualCount: count, februaryToDecemberCount: count - januaryCount, liters,
-        peak, streak, dryStreak, months, km, bathtubs: liters / BATHTUB_LITERS, destination,
+        peak, streak, dryStreak, months, km, bathtubs: liters / BATHTUB_LITERS, destination, calories, bigMacs,
     };
 }
 export type WrappedStats = ReturnType<typeof getWrappedStats>;
+
 
