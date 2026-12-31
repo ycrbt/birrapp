@@ -17,6 +17,14 @@ export const BATHTUB_LITERS = 150;
 // https://www.renzy.app/es/calorias-mcdonalds
 export const BEER_KCAL_PER_100_ML = 49;
 export const BIG_MAC_KCAL = 544;
+// Illustrative Spanish December 2026 prices per 33 cl, not actual purchases.
+// Bar reference: https://restaurantegabino.com/carta-bebidas.html
+// and https://www.just-eat.es/restaurants-la-tasca-castellana-valladolid/menu
+// Home reference: https://www.compraonline.alcampo.es/categories/bebidas/cervezas/pack-de-cervezas/pack-de-cerveza-lata/OC1107041L
+export const SPEND_REFERENCE_LITERS = 0.33;
+export const BAR_BEER_PRICE = 3;
+export const HOME_BEER_PRICE = 0.80;
+export const BAR_VOLUME_SHARE = 0.5;
 export const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 // Illustrative road distances from Valladolid, rounded to the nearest km.
@@ -38,6 +46,14 @@ export const ROAD_DESTINATIONS = [
 ];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
+const roundCents = (n: number) => Math.round(n * 100) / 100;
+
+export function getEstimatedBeerSpend(liters: number) {
+    const equivalentServings = liters / SPEND_REFERENCE_LITERS;
+    const barEuros = roundCents(equivalentServings * BAR_VOLUME_SHARE * BAR_BEER_PRICE);
+    const homeEuros = roundCents(equivalentServings * (1 - BAR_VOLUME_SHARE) * HOME_BEER_PRICE);
+    return { barEuros, homeEuros, totalEuros: roundCents(barEuros + homeEuros) };
+}
 const dayNumber = (date: string) => Date.parse(date + 'T00:00:00Z') / 86400000;
 
 const dateFromDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
@@ -118,9 +134,10 @@ export function getWrappedStats(rows: DailyBeer[], year: number, asOf = madridDa
 
     return {
         year, januaryCount, count, annualCount: count, februaryToDecemberCount: count - januaryCount, liters,
-        peak, streak, dryStreak, months, km, bathtubs: liters / BATHTUB_LITERS, destination, calories, bigMacs,
+        peak, streak, dryStreak, months, km, bathtubs: liters / BATHTUB_LITERS, destination, calories, bigMacs, spend: getEstimatedBeerSpend(liters),
     };
 }
 export type WrappedStats = ReturnType<typeof getWrappedStats>;
+
 
 

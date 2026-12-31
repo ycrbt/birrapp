@@ -21,6 +21,7 @@
 .theme7 { --accent: #17171a; --ink: #ffdc65; --panel: #2d2b37; --soft: rgba(255,255,255,.2); }
 .theme8 { --accent: #a7f3e0; --ink: #125447; --panel: #e6fff7; }
 .theme9 { --accent: #ffcc69; --ink: #321530; --panel: #fff3cc; --soft: rgba(50,21,48,.15); }
+.theme10 { --accent: #c4f1b3; --ink: #143b36; --panel: #fff8df; --soft: rgba(20,59,54,.15); }
 .header, .footer { position: relative; z-index: 2; flex-shrink: 0; }
 .progress { display: flex; gap: 4px; padding: 3px 0 0; }
 .progress button { flex: 1; background: var(--soft); height: 12px; position: relative; border-radius: 2px; overflow: hidden; border: 0; cursor: pointer; }
@@ -118,6 +119,17 @@
 .burger > div { animation: stamp .45s cubic-bezier(.15,.86,.27,1) both; }
 .burger > div:nth-child(n+2) { animation-delay: .15s; }
 .burger > div:nth-child(n+5) { animation-delay: .3s; }
+.receipt {
+    background: var(--panel); color: var(--ink); border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink); padding: 6px clamp(10px, 3vw, 18px); transform: rotate(-2deg);
+    border-radius: 6px;
+}
+.receiptRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 0; }
+.receiptRow + .receiptRow { border-top: 2px dashed var(--ink); }
+.receiptRow > div { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+.receiptRow strong { font-size: clamp(17px, 4.8vw, 25px); font-weight: 900; line-height: 1.05; }
+.receiptRow span { font-size: clamp(10px, 3vw, 13px); font-weight: 750; line-height: 1.15; }
+.receiptRow b { font-size: clamp(22px, 6vw, 36px); letter-spacing: -.065em; font-weight: 950; text-align: right; white-space: nowrap; }
 .roadArt { position: relative; overflow: hidden; height: clamp(70px, 16vh, 135px); width: 100%; background: #19192b; border: 3px solid var(--ink); border-radius: 18px; transform: rotate(-3deg); }
 .roadDots { position: absolute; height: 4px; top: 65%; width: 200%; background: repeating-linear-gradient(90deg, #f8eaaf 0 28px, transparent 28px 48px); animation: road 2s linear infinite; }
 @keyframes road { to { transform: translateX(-96px); } }
@@ -156,6 +168,10 @@
     .barColumn { grid-template-rows: 32px 95px 20px; }
     .orbit { max-height: 80px; }
     .note { font-size: 11px; }
+    .summary { gap: 5px; }
+    .summary > div { padding: 7px 8px; }
+    .summary > div strong { font-size: clamp(20px, 5.8vw, 29px); }
+    .receiptRow { padding: 9px 0; }
 }
 @media (max-height: 460px) {
     .frame { max-width: 650px; }
@@ -167,5 +183,6 @@
 @media (prefers-reduced-motion: reduce) {
     .overlay *, .overlay *::before, .overlay *::after { animation: none !important; transition: none !important; }
 }
+
 
 

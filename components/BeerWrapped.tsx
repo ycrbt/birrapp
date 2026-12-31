@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchIndividualWrapped, fetchWrapped } from '@/lib/persistence/wrapped';
-import { BATHTUB_LITERS, BEER_KCAL_PER_100_ML, BIG_MAC_KCAL, KM_PER_LITER, WRAPPED_YEAR, type WrappedStats } from '@/lib/wrapped/stats';
+import { BAR_BEER_PRICE, BAR_VOLUME_SHARE, BATHTUB_LITERS, BEER_KCAL_PER_100_ML, BIG_MAC_KCAL, HOME_BEER_PRICE, KM_PER_LITER, SPEND_REFERENCE_LITERS, WRAPPED_YEAR, type WrappedStats } from '@/lib/wrapped/stats';
 import styles from './BeerWrapped.module.css';
 
-const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha bebiendo', 'Racha sin beber', 'Mes a mes', 'Volumen', 'Calorías y Big Macs', 'Viaje', 'Resumen'];
-const DURATIONS = [7000, 9000, 9000, 9000, 9000, 13000, 10000, 11000, 10000, 0];
-const THEMES = [0, 1, 2, 3, 8, 4, 5, 9, 6, 7];
+const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha bebiendo', 'Racha sin beber', 'Mes a mes', 'Volumen', 'Calorías y Big Macs', 'Gasto estimado', 'Viaje', 'Resumen'];
+const DURATIONS = [7000, 9000, 9000, 9000, 9000, 13000, 10000, 11000, 11000, 10000, 0];
+const THEMES = [0, 1, 2, 3, 8, 4, 5, 9, 10, 6, 7];
 export type WrappedMode = 'group' | 'individual';
 const number = (value: number, decimals = 0) => new Intl.NumberFormat('es-ES', {
     maximumFractionDigits: decimals,
+}).format(value);
+const price = (value: number) => new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(value);
 const dateLabel = (date: string) => new Date(date + 'T12:00:00Z').toLocaleDateString('es-ES', {
     day: 'numeric', month: 'long', timeZone: 'Europe/Madrid',
@@ -157,6 +160,23 @@ function Story({ index, stats, mode, name }: { index: number; stats: WrappedStat
             </div>;
         case 8:
             return <div className={styles.storyContent}>
+                <span className={styles.eyebrow}>LA CUENTA DEL AÑO</span>
+                <div className={styles.stat}>≈ <AnimatedNumber value={stats.spend.totalEuros} /><small>€</small></div>
+                <h2>{individual ? 'Tu gasto estimado' : 'Nuestro gasto estimado'} en cerveza.</h2>
+                <div className={styles.receipt}>
+                    <div className={styles.receiptRow}>
+                        <div><strong>En el bar</strong><span>{number(BAR_VOLUME_SHARE * 100)} % · {price(BAR_BEER_PRICE)} / {number(SPEND_REFERENCE_LITERS * 100)} cl</span></div>
+                        <b>≈ {number(stats.spend.barEuros)} €</b>
+                    </div>
+                    <div className={styles.receiptRow}>
+                        <div><strong>En casa</strong><span>{number((1 - BAR_VOLUME_SHARE) * 100)} % · {price(HOME_BEER_PRICE)} / {number(SPEND_REFERENCE_LITERS * 100)} cl</span></div>
+                        <b>≈ {number(stats.spend.homeEuros)} €</b>
+                    </div>
+                </div>
+                <p className={styles.note}>Estimamos la mitad de los litros en bares y la otra mitad en casa, incluido enero. Birrapp no registra dónde ni cuánto costó cada cerveza.</p>
+            </div>;
+        case 9:
+            return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>EL VIAJE IMPOSIBLE</span>
                 <div className={styles.stat}><AnimatedNumber value={stats.km} decimals={1} /><small>km</small></div>
                 <h2>si esos litros fueran gasolina.</h2>
@@ -182,6 +202,7 @@ function Story({ index, stats, mode, name }: { index: number; stats: WrappedStat
                     <div><strong>{stats.dryStreak.days}</strong><span>racha sin cerveza (días)</span></div>
                     <div><strong>{number(stats.km, 1)} km</strong><span>viaje hipotético</span></div>
                     <div><strong>{number(stats.calories)} kcal</strong><span>≈ {number(stats.bigMacs, 1)} Big Macs</span></div>
+                    <div><strong>≈ {number(stats.spend.totalEuros)} €</strong><span>gasto estimado en cerveza</span></div>
                 </div>
                 <p className={styles.note}>{individual ? 'Gracias por registrar tu año en Birrapp.' : 'Gracias por compartir otro año en Birrapp.'}</p>
             </div>;
@@ -284,5 +305,6 @@ export default function BeerWrapped({ onClose, mode, name }: { onClose: () => vo
         </div>
     </div>;
 }
+
 
 

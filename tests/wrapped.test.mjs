@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    getWrappedStats, madridDate, isIndividualWrappedUnlocked, INDIVIDUAL_WRAPPED_UNLOCK_AT,
+    getWrappedStats, getEstimatedBeerSpend, madridDate, isIndividualWrappedUnlocked, INDIVIDUAL_WRAPPED_UNLOCK_AT,
 } from '../lib/wrapped/stats.ts';
 
 const row = (date, liters, count = 1) => ({ date, liters, count });
@@ -113,4 +113,13 @@ test('calories and Big Macs use total volume including January, not the number o
     const empty = getWrappedStats([], 2026, completeYear);
     assert.equal(empty.calories, 0);
     assert.equal(empty.bigMacs, 0);
+});
+
+
+test('beer spending uses volume, a 50/50 bar-home split, and preserves January', () => {
+    assert.deepEqual(getEstimatedBeerSpend(0.33), { barEuros: 1.5, homeEuros: 0.4, totalEuros: 1.9 });
+    assert.deepEqual(getEstimatedBeerSpend(0), { barEuros: 0, homeEuros: 0, totalEuros: 0 });
+    const stats = getWrappedStats([row('2026-01-01', 0.33, 1), row('2026-05-01', 0.66, 4)], 2026, completeYear);
+    assert.deepEqual(stats.spend, { barEuros: 4.5, homeEuros: 1.2, totalEuros: 5.7 });
+    assert.deepEqual(getEstimatedBeerSpend(333.56), { barEuros: 1516.18, homeEuros: 404.32, totalEuros: 1920.5 });
 });
