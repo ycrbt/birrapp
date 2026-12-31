@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchWrapped } from '@/lib/persistence/wrapped';
+import { fetchIndividualWrapped, fetchWrapped } from '@/lib/persistence/wrapped';
 import { BATHTUB_LITERS, KM_PER_LITER, WRAPPED_YEAR, type WrappedStats } from '@/lib/wrapped/stats';
 import styles from './BeerWrapped.module.css';
 
-const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha', 'Mes a mes', 'Volumen', 'Viaje', 'Resumen'];
-const DURATIONS = [7000, 9000, 9000, 9000, 13000, 10000, 10000, 0];
+const STORY_NAMES = ['Portada', 'Recuento', 'Día de mayor consumo', 'Racha bebiendo', 'Racha sin beber', 'Mes a mes', 'Volumen', 'Viaje', 'Resumen'];
+const DURATIONS = [7000, 9000, 9000, 9000, 9000, 13000, 10000, 10000, 0];
+const THEMES = [0, 1, 2, 3, 8, 4, 5, 6, 7];
+export type WrappedMode = 'group' | 'individual';
 const number = (value: number, decimals = 0) => new Intl.NumberFormat('es-ES', {
     maximumFractionDigits: decimals,
 }).format(value);
@@ -38,7 +40,8 @@ function BeerGlass() {
     </div>;
 }
 
-function Story({ index, stats }: { index: number; stats: WrappedStats }) {
+function Story({ index, stats, mode, name }: { index: number; stats: WrappedStats; mode: WrappedMode; name?: string }) {
+    const individual = mode === 'individual';
     const maxMonth = Math.max(1, ...stats.months.map(month => month.liters));
     const topMonth = stats.months.reduce((a, b) => b.liters > a.liters ? b : a);
     switch (index) {
@@ -48,19 +51,21 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                 <div className={styles.coverTitle}>BI<em>WRAPPED</em></div>
                 <div className={styles.coverYear}>{stats.year}</div>
                 <BeerGlass />
-                <p>Un año. Toda la pandilla.<br />Las cifras que dejó el calendario.</p>
+                {individual
+                    ? <p>{name ? `${name}, este es tu año.` : 'Este es tu año.'}<br />Tus cifras, tu calendario.</p>
+                    : <p>Un año. Toda la pandilla.<br />Las cifras que dejó el calendario.</p>}
             </div>;
         case 1:
             return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>EL RECUENTO DEL AÑO</span>
-                <p className={styles.headline}>Esto es lo que anotamos.</p>
+                <p className={styles.headline}>{individual ? 'Esto es lo que anotaste.' : 'Esto es lo que anotamos.'}</p>
                 <div className={styles.stat}><AnimatedNumber value={stats.annualCount} /></div>
                 <h2>cervezas registradas</h2>
                 <div className={styles.countGrid}>
                     <div><span className={styles.smallLabel}>ENERO</span><strong>{number(stats.januaryCount)}</strong></div>
-                    <div><span className={styles.smallLabel}>FEB–DIC</span><strong>{number(stats.count)}</strong></div>
+                    <div><span className={styles.smallLabel}>FEB–DIC</span><strong>{number(stats.februaryToDecemberCount)}</strong></div>
                 </div>
-                <p className={styles.note}>Cada registro cuenta como una cerveza, independientemente de su tamaño. Enero solo aparece en este recuento.</p>
+                <p className={styles.note}>Cada registro cuenta como una cerveza, independientemente de su tamaño. Incluye los doce meses del año.</p>
                 <div className={styles.fizz} aria-hidden="true">✷</div>
             </div>;
         case 2:
@@ -70,13 +75,13 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                     <div className={styles.dateTag}>{dateLabel(stats.peak.date)}</div>
                     <div className={styles.stat}><AnimatedNumber value={stats.peak.liters} decimals={2} /><small>L</small></div>
                     <h2>en un solo día.</h2>
-                    <p className={styles.pill}>{number(stats.peak.count)} registros entre todos</p>
-                </> : <h2>No hay registros de febrero a diciembre.</h2>}
+                    <p className={styles.pill}>{number(stats.peak.count)} registros{individual ? ' tuyos' : ' entre todos'}</p>
+                </> : <h2>No hay registros este año.</h2>}
                 <div className={styles.orbit} aria-hidden="true"><BeerGlass /></div>
             </div>;
         case 3:
             return <div className={styles.storyContent}>
-                <span className={styles.eyebrow}>DÍAS SEGUIDOS</span>
+                <span className={styles.eyebrow}>RACHA MÁS LARGA CON CERVEZA</span>
                 <div className={styles.stat}><AnimatedNumber value={stats.streak.days} /></div>
                 <h2>días consecutivos con registros</h2>
                 {stats.streak.days > 0 && <p className={styles.pill}>{dateLabel(stats.streak.start)} – {dateLabel(stats.streak.end)}</p>}
@@ -85,12 +90,25 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                         <div key={i} className={i < stats.streak.days ? styles.dayActive : ''} style={{ animationDelay: `${i * 45}ms` }}>{i < stats.streak.days ? '✓' : '·'}</div>
                     )}
                 </div>
-                <p className={styles.note}>Racha colectiva: al menos un registro al día. Solo febrero–diciembre.</p>
+                <p className={styles.note}>{individual ? 'Al menos un registro tuyo cada día.' : 'Al menos un registro de alguien del grupo cada día.'} Solo febrero–diciembre.</p>
             </div>;
         case 4:
             return <div className={styles.storyContent}>
+                <span className={styles.eyebrow}>RACHA MÁS LARGA SIN CERVEZA</span>
+                <div className={styles.stat}><AnimatedNumber value={stats.dryStreak.days} /></div>
+                <h2>días consecutivos sin beber</h2>
+                {stats.dryStreak.days > 0 && <p className={styles.pill}>{dateLabel(stats.dryStreak.start)} – {dateLabel(stats.dryStreak.end)}</p>}
+                <div className={styles.calendarArt} aria-hidden="true">
+                    {Array.from({ length: Math.min(28, Math.max(7, stats.dryStreak.days)) }, (_, i) =>
+                        <div key={i} className={i < stats.dryStreak.days ? styles.dayActive : ''} style={{ animationDelay: `${i * 45}ms` }}>{i < stats.dryStreak.days ? '✓' : '·'}</div>
+                    )}
+                </div>
+                <p className={styles.note}>{individual ? 'Días completos sin registros tuyos.' : 'Días completos sin registros de nadie del grupo.'} Solo febrero–diciembre.</p>
+            </div>;
+        case 5:
+            return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>MES A MES · LITROS</span>
-                <h2>Así fue nuestro año.</h2>
+                <h2>{individual ? 'Así fue tu año.' : 'Así fue nuestro año.'}</h2>
                 {topMonth.liters > 0 && <p className={styles.pill}>Mayor volumen: {topMonth.label} · {number(topMonth.liters, 2)} L</p>}
                 <div className={styles.barChart} role="img" aria-label={stats.months.map(m => `${m.label}: ${number(m.liters, 2)} litros`).join(', ')}>
                     {stats.months.map((month, i) => <div key={month.label} className={styles.barColumn}>
@@ -102,9 +120,9 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                         <span className={styles.monthLabel}>{month.label}</span>
                     </div>)}
                 </div>
-                <p className={styles.note}>Enero no forma parte de esta comparativa.</p>
+                <p className={styles.note}>Todos los meses, de enero a diciembre.</p>
             </div>;
-        case 5:
+        case 6:
             return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>LA CERVEZA EN PERSPECTIVA</span>
                 <div className={styles.stat}><AnimatedNumber value={stats.liters} decimals={2} /><small>L</small></div>
@@ -114,9 +132,9 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                     <div className={styles.bathLegs}><i /><i /></div>
                     <span>× {number(stats.bathtubs, 2)}</span>
                 </div>
-                <p className={styles.note}>Comparación ilustrativa con una bañera de {BATHTUB_LITERS} L. Volumen de febrero a diciembre.</p>
+                <p className={styles.note}>Comparación ilustrativa con una bañera de {BATHTUB_LITERS} L. Volumen de todo el año.</p>
             </div>;
-        case 6:
+        case 7:
             return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>EL VIAJE IMPOSIBLE</span>
                 <div className={styles.stat}><AnimatedNumber value={stats.km} decimals={1} /><small>km</small></div>
@@ -128,26 +146,27 @@ function Story({ index, stats }: { index: number; stats: WrappedStats }) {
                 <div className={styles.route}>
                     <span>VALLADOLID</span><b>→</b><span>{stats.destination?.city.toUpperCase() ?? 'UN PASEO LOCAL'}</span>
                 </div>
-                {stats.destination && <p className={styles.note}>Alcanzaríamos {stats.destination.city} (≈ {number(stats.destination.km)} km por carretera){stats.km >= stats.destination.km * 2 ? ' y podríamos hacer el trayecto de vuelta.' : ` y nos sobrarían ≈ ${number(stats.km - stats.destination.km)} km.`}</p>}
-                {!stats.destination && <p className={styles.note}>{stats.km > 0 ? 'No llegaríamos a Tordesillas (≈31 km).' : 'Sin litros registrados en el periodo.'}</p>}
+                {stats.destination && <p className={styles.note}>{individual ? 'Alcanzarías' : 'Alcanzaríamos'} {stats.destination.city} (≈ {number(stats.destination.km)} km por carretera){stats.km >= stats.destination.km * 2 ? (individual ? ' y podrías hacer el trayecto de vuelta.' : ' y podríamos hacer el trayecto de vuelta.') : ` y ${individual ? 'te' : 'nos'} sobrarían ≈ ${number(stats.km - stats.destination.km)} km.`}</p>}
+                {!stats.destination && <p className={styles.note}>{stats.km > 0 ? (individual ? 'No llegarías a Tordesillas (≈31 km).' : 'No llegaríamos a Tordesillas (≈31 km).') : 'Sin litros registrados en el periodo.'}</p>}
                 <p className={styles.note}>Cálculo hipotético con {number(KM_PER_LITER, 1)} km/L. No es una ruta real.</p>
             </div>;
         default:
             return <div className={styles.storyContent}>
                 <span className={styles.eyebrow}>BIWRAPPED · {stats.year}</span>
-                <h2>Nuestro año,<br />en números.</h2>
+                <h2>{individual ? 'Tu año,' : 'Nuestro año,'}<br />en números.</h2>
                 <div className={styles.summary}>
                     <div><strong>{number(stats.annualCount)}</strong><span>cervezas registradas en el año</span></div>
-                    <div><strong>{number(stats.liters, 2)} L</strong><span>volumen feb–dic</span></div>
-                    <div><strong>{stats.streak.days}</strong><span>días de racha</span></div>
+                    <div><strong>{number(stats.liters, 2)} L</strong><span>volumen anual</span></div>
+                    <div><strong>{stats.streak.days}</strong><span>racha con cerveza (días)</span></div>
+                    <div><strong>{stats.dryStreak.days}</strong><span>racha sin cerveza (días)</span></div>
                     <div><strong>{number(stats.km, 1)} km</strong><span>viaje hipotético</span></div>
                 </div>
-                <p className={styles.note}>Gracias por compartir otro año en Birrapp.</p>
+                <p className={styles.note}>{individual ? 'Gracias por registrar tu año en Birrapp.' : 'Gracias por compartir otro año en Birrapp.'}</p>
             </div>;
     }
 }
 
-export default function BeerWrapped({ onClose }: { onClose: () => void }) {
+export default function BeerWrapped({ onClose, mode, name }: { onClose: () => void; mode: WrappedMode; name?: string }) {
     const [stats, setStats] = useState<WrappedStats | null>(null);
     const [error, setError] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -164,9 +183,9 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
     }, []);
     useEffect(() => {
         let active = true;
-        fetchWrapped().then(data => { if (active) setStats(data); }).catch(() => { if (active) setError(true); });
+        (mode === 'individual' ? fetchIndividualWrapped() : fetchWrapped()).then(data => { if (active) setStats(data); }).catch(() => { if (active) setError(true); });
         return () => { active = false; };
-    }, [attempt]);
+    }, [attempt, mode]);
     useEffect(() => {
         closeRef.current?.focus();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPaused(true);
@@ -192,8 +211,8 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
         return () => window.removeEventListener('keydown', onKey);
     }, [index, stats, go, onClose]);
 
-    return <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="BIWRAPPED 2026">
-        <div className={`${styles.frame} ${styles['theme' + index]}`}>
+    return <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={mode === 'individual' ? "BIWRAPPED individual 2026" : "BIWRAPPED grupal 2026"}>
+        <div className={`${styles.frame} ${styles['theme' + THEMES[index]]}`}>
             <header className={styles.header}>
                 <div className={styles.progress} aria-label="Historias">
                     {STORY_NAMES.map((name, i) => <button key={name} disabled={!stats} aria-label={name}
@@ -202,7 +221,7 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
                     </button>)}
                 </div>
                 <div className={styles.toolbar}>
-                    <span className={styles.wordmark}>BIWRAPPED<span> ✳︎ </span>{WRAPPED_YEAR}</span>
+                    <span className={styles.wordmark}>BIWRAPPED<span> ✳︎ </span>{WRAPPED_YEAR} · {mode === 'individual' ? 'TU AÑO' : 'GRUPAL'}</span>
                     <div className={styles.controls}>
                         <button disabled={!stats || index === STORY_NAMES.length - 1} aria-label={paused ? 'Reproducir' : 'Pausar'} onClick={() => setPaused(v => !v)}>{paused ? '▶︎' : 'Ⅱ'}</button>
                         <button ref={closeRef} aria-label="Cerrar BIWRAPPED" onClick={onClose}>×</button>
@@ -211,7 +230,7 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
             </header>
             {!stats ? <div className={styles.loading}>
                 <BeerGlass />
-                <h2>{error ? 'No pudimos cargar el BIWRAPPED' : 'Preparando vuestro año…'}</h2>
+                <h2>{error ? 'No pudimos cargar el BIWRAPPED' : (mode === 'individual' ? 'Preparando tu año…' : 'Preparando vuestro año…')}</h2>
                 {error && <button className={styles.action} onClick={() => { setError(false); setAttempt(v => v + 1); }}>Reintentar</button>}
             </div> : <>
                 <main key={index} className={styles.stage} aria-label={STORY_NAMES[index]}
@@ -230,7 +249,7 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
                         if (Math.abs(delta) > 40) go(index + (delta < 0 ? 1 : -1));
                         else go(index + (x < start.width * .35 ? -1 : 1));
                     }}>
-                    <Story index={index} stats={stats} />
+                    <Story index={index} stats={stats} mode={mode} name={name} />
                 </main>
                 <footer className={styles.footer}>
                     <button aria-label="Historia anterior" disabled={index === 0} onClick={() => go(index - 1)}>‹</button>
@@ -243,3 +262,4 @@ export default function BeerWrapped({ onClose }: { onClose: () => void }) {
         </div>
     </div>;
 }
+

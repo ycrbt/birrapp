@@ -1,22 +1,45 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import BeerCounter from './BeerCounter';
 import BeerLeaderboard from './BeerLeaderboard';
 import CalendarPage from './CalendarPage';
-import BeerWrapped from './BeerWrapped';
+import BeerWrapped, { type WrappedMode } from './BeerWrapped';
+import { INDIVIDUAL_WRAPPED_UNLOCK_AT, isIndividualWrappedUnlocked } from '@/lib/wrapped/stats';
 import { BeerProvider } from '@/lib/context/BeerContext';
 
 type ActivePage = 'counter' | 'leaderboard' | 'calendar';
 
-export default function AuthenticatedHome() {
+function countdown(now: number) {
+    const seconds = Math.max(0, Math.ceil((INDIVIDUAL_WRAPPED_UNLOCK_AT - now) / 1000));
+    return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(value => String(value).padStart(2, '0')).join(':');
+}
+
+export default function AuthenticatedHome({ name, initialNow }: { name: string; initialNow: number }) {
     const [activePage, setActivePage] = useState<ActivePage>('counter');
-    const [showWrapped, setShowWrapped] = useState(false);
-    const wrappedTrigger = useRef<HTMLButtonElement>(null);
+    const [wrappedMode, setWrappedMode] = useState<WrappedMode | null>(null);
+    const [now, setNow] = useState(initialNow);
+    const groupTrigger = useRef<HTMLButtonElement>(null);
+    const individualTrigger = useRef<HTMLButtonElement>(null);
+    const unlocked = isIndividualWrappedUnlocked(now);
+    useEffect(() => {
+        if (unlocked) return;
+        const update = () => setNow(Date.now());
+        update();
+        const timer = window.setInterval(update, 1000);
+        const onVisible = () => { if (!document.hidden) update(); };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [unlocked]);
     const closeWrapped = useCallback(() => {
-        setShowWrapped(false);
-        requestAnimationFrame(() => wrappedTrigger.current?.focus());
-    }, []);
+        const trigger = wrappedMode === 'individual' ? individualTrigger : groupTrigger;
+        setWrappedMode(null);
+        requestAnimationFrame(() => trigger.current?.focus());
+    }, [wrappedMode]);
 
     const renderActivePage = () => {
         switch (activePage) {
@@ -34,17 +57,31 @@ export default function AuthenticatedHome() {
     return (
         <BeerProvider>
             <div className="h-full flex flex-col overflow-hidden">
-                <div className="flex-1 flex flex-col min-h-0 overflow-hidden" inert={showWrapped}>
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden" inert={wrappedMode !== null}>
                 {activePage === 'counter' && <div className="shrink-0 bg-zinc-900 px-4 pt-3 pb-2">
-                    <button
-                        ref={wrappedTrigger}
-                        onClick={() => setShowWrapped(true)}
-                        className="w-full flex items-center justify-between gap-3 bg-[#ffce37] text-[#231130] px-4 py-3 rounded-xl font-black tracking-tight shadow-[3px_3px_0_#ec4899] active:translate-y-px"
-                        aria-label="Abrir BIWRAPPED 2026"
-                    >
-                        <span>✳ BIWRAPPED 2026</span>
-                        <span>Ver historias →</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-3">
+                        <button
+                            ref={groupTrigger}
+                            onClick={() => setWrappedMode('group')}
+                            className="flex flex-col items-start justify-center gap-1 bg-[#ffce37] text-[#231130] px-3 py-3 rounded-xl font-black tracking-tight shadow-[3px_3px_0_#ec4899] active:translate-y-px text-left"
+                            aria-label="Abrir BIWRAPPED grupal 2026"
+                        >
+                            <span className="text-sm leading-tight">✳ BIWRAPPED grupal</span>
+                            <span className="text-xs font-bold">Ver historias</span>
+                        </button>
+                        <button
+                            ref={individualTrigger}
+                            disabled={!unlocked}
+                            onClick={() => { if (unlocked) setWrappedMode('individual'); }}
+                            className="flex flex-col items-start justify-center gap-1 bg-[#a7f3e0] text-[#125447] px-3 py-3 rounded-xl font-black tracking-tight shadow-[3px_3px_0_#38a993] active:translate-y-px text-left disabled:bg-zinc-800 disabled:text-zinc-200 disabled:shadow-none disabled:cursor-not-allowed"
+                            aria-label={unlocked ? 'Abrir BIWRAPPED individual 2026' : 'BIWRAPPED individual bloqueado hasta el 31 de diciembre a las 22:00, hora peninsular'}
+                        >
+                            <span className="text-sm leading-tight">✳ BIWRAPPED individual</span>
+                            {unlocked
+                                ? <span className="text-xs font-bold">Ver mi año</span>
+                                : <span className="text-xs font-bold tabular-nums">🔒 22:00 · {countdown(now)}</span>}
+                        </button>
+                    </div>
                 </div>}
                 <div className="flex-1 overflow-hidden">
                     {renderActivePage()}
@@ -89,8 +126,9 @@ export default function AuthenticatedHome() {
                     </div>
                 </nav>
                 </div>
-                {showWrapped && <BeerWrapped onClose={closeWrapped} />}
+                {wrappedMode && <BeerWrapped key={wrappedMode} mode={wrappedMode} name={name.split(' ')[0]} onClose={closeWrapped} />}
             </div>
         </BeerProvider>
     );
 }
+

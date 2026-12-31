@@ -5,9 +5,12 @@ export type DailyBeer = {
 };
 
 export const WRAPPED_YEAR = 2026;
+// 31 Dec 2026, 22:00 CET (21:00 UTC), independent of the visitor's time zone.
+export const INDIVIDUAL_WRAPPED_UNLOCK_AT = Date.parse('2026-12-31T22:00:00+01:00');
+export const isIndividualWrappedUnlocked = (now = Date.now()) => now >= INDIVIDUAL_WRAPPED_UNLOCK_AT;
 export const KM_PER_LITER = 5.5;
 export const BATHTUB_LITERS = 150;
-export const MONTHS = ['Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+export const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 // Illustrative road distances from Valladolid, rounded to the nearest km.
 // Sources: tordesillas.net/como-llegar/; Rome2Rio (Madrid, Vigo, Lisboa, Barcelona, Bruselas);
@@ -30,12 +33,21 @@ export const ROAD_DESTINATIONS = [
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const dayNumber = (date: string) => Date.parse(date + 'T00:00:00Z') / 86400000;
 
-export function getWrappedStats(rows: DailyBeer[], year: number) {
+const dateFromDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+export const madridDate = (now: Date = new Date()) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(now);
+    const get = (type: 'year' | 'month' | 'day') => parts.find(part => part.type === type)?.value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+};
+
+export function getWrappedStats(rows: DailyBeer[], year: number, asOf = madridDate()) {
     // Normalize individual days so the stats are deterministic even if the input
     // contains multiple rows for one day or arrives in arbitrary order.
     const daily = new Map<string, DailyBeer>();
     for (const row of rows) {
-        if (!row.date.startsWith(year + '-') || !Number.isFinite(row.liters) ||
+        if (!row.date.startsWith(year + '-') || row.date > asOf || !Number.isFinite(row.liters) ||
             !Number.isFinite(row.count) || row.liters <= 0 || row.count <= 0) continue;
         const previous = daily.get(row.date);
         daily.set(row.date, {
@@ -47,38 +59,58 @@ export function getWrappedStats(rows: DailyBeer[], year: number) {
 
     const days = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
     const january = days.filter(day => day.date.slice(5, 7) === '01');
-    const included = days.filter(day => day.date.slice(5, 7) !== '01');
     const januaryCount = january.reduce((sum, day) => sum + day.count, 0);
-    const count = included.reduce((sum, day) => sum + day.count, 0);
-    const liters = round(included.reduce((sum, day) => sum + day.liters, 0));
+    const count = days.reduce((sum, day) => sum + day.count, 0);
+    const liters = round(days.reduce((sum, day) => sum + day.liters, 0));
 
     const months = MONTHS.map((label, index) => {
-        const month = String(index + 2).padStart(2, '0');
-        const entries = included.filter(day => day.date.slice(5, 7) === month);
+        const month = String(index + 1).padStart(2, '0');
+        const entries = days.filter(day => day.date.slice(5, 7) === month);
         return {
             label,
             liters: round(entries.reduce((sum, day) => sum + day.liters, 0)),
             count: entries.reduce((sum, day) => sum + day.count, 0),
         };
     });
-    const peak = included.reduce<DailyBeer | null>((best, day) =>
+    const peak = days.reduce<DailyBeer | null>((best, day) =>
         !best || day.liters > best.liters ? day : best, null);
 
-    let streak = { days: 0, start: '', end: '' };
-    let current = { days: 0, start: '', end: '' };
-    for (const day of included) {
-        current = current.days > 0 && dayNumber(day.date) === dayNumber(current.end) + 1
-            ? { ...current, days: current.days + 1, end: day.date }
-            : { days: 1, start: day.date, end: day.date };
-        if (current.days > streak.days) streak = { ...current };
+    // Rachas only: ignore January, use Madrid calendar days, and keep the
+    // earliest range when two streaks have the same length.
+    const emptyStreak = () => ({ days: 0, start: '', end: '' });
+    let streak = emptyStreak();
+    let dryStreak = emptyStreak();
+    let drinking = emptyStreak();
+    let dry = emptyStreak();
+    const startDay = dayNumber(`${year}-02-01`);
+    const today = dayNumber(asOf);
+    const endDay = Math.min(dayNumber(`${year}-12-31`), today);
+    for (let day = startDay; day <= endDay; day++) {
+        const date = dateFromDay(day);
+        if (daily.has(date)) {
+            drinking = drinking.days
+                ? { ...drinking, days: drinking.days + 1, end: date }
+                : { days: 1, start: date, end: date };
+            if (drinking.days > streak.days) streak = drinking;
+            dry = emptyStreak();
+        } else {
+            drinking = emptyStreak();
+            // The currently open day is not yet a full day without a record.
+            if (day === today) continue;
+            dry = dry.days
+                ? { ...dry, days: dry.days + 1, end: date }
+                : { days: 1, start: date, end: date };
+            if (dry.days > dryStreak.days) dryStreak = dry;
+        }
     }
 
     const km = round(liters * KM_PER_LITER);
     const destination = [...ROAD_DESTINATIONS].reverse().find(place => place.km <= km) ?? null;
 
     return {
-        year, januaryCount, count, annualCount: januaryCount + count, liters,
-        peak, streak, months, km, bathtubs: liters / BATHTUB_LITERS, destination,
+        year, januaryCount, count, annualCount: count, februaryToDecemberCount: count - januaryCount, liters,
+        peak, streak, dryStreak, months, km, bathtubs: liters / BATHTUB_LITERS, destination,
     };
 }
 export type WrappedStats = ReturnType<typeof getWrappedStats>;
+
